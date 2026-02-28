@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 
 // Add immediate logging before any imports or class definitions
-console.error('Process environment at startup:', {
-  argv: process.argv,
-  env: process.env,
-  cwd: process.cwd()
-});
+if (process.env.ENABLE_DEBUG_LOGGING === 'true') {
+  console.error('Process environment at startup:', {
+    argv: process.argv,
+    env: process.env,
+    cwd: process.cwd()
+  });
+}
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
@@ -72,18 +74,21 @@ class JuliaDocServer {
     this.juliaPath = this.findJuliaPath();
     
     // Log all environment variables for debugging
-    console.error('Environment variables:', {
-      JULIA_PROJECT: process.env.JULIA_PROJECT,
-      JULIA_DEPOT_PATH: process.env.JULIA_DEPOT_PATH,
-      JULIA_LOAD_PATH: process.env.JULIA_LOAD_PATH,
-      PATH: process.env.PATH
-    });
+    if (process.env.ENABLE_DEBUG_LOGGING === 'true') {
+      console.error('Environment variables:', {
+        JULIA_PROJECT: process.env.JULIA_PROJECT,
+        JULIA_DEPOT_PATH: process.env.JULIA_DEPOT_PATH,
+        JULIA_LOAD_PATH: process.env.JULIA_LOAD_PATH,
+        PATH: process.env.PATH
+      });
+    }
     
     // Store project path from environment
     this.projectPath = process.env.JULIA_PROJECT || null;
-    console.error('Using Julia project path:', this.projectPath);
+    if (process.env.ENABLE_DEBUG_LOGGING === 'true') {
+      console.error('Using Julia project path:', this.projectPath);
+    }
     
-    this.verifyJuliaInstallation();
     this.setupTools();
   }
 
@@ -119,6 +124,12 @@ class JuliaDocServer {
   }
 
   private async verifyJuliaInstallation(): Promise<void> {
+    // For testing purposes, skip Julia check if environment variable is set
+    if (process.env.SKIP_JULIA_CHECK === 'true') {
+      console.error('Skipping Julia check for testing purposes');
+      return;
+    }
+
     try {
       const { stdout } = await execAsync(`${this.juliaPath} --version`);
       console.error(`Found Julia: ${stdout.trim()}`);
@@ -133,6 +144,9 @@ class JuliaDocServer {
   }
 
   private async runJuliaCommand(code: string, packageName?: string): Promise<string> {
+    // Verify Julia installation before running command
+    await this.verifyJuliaInstallation();
+
     try {
       let fullCode = '';
       
@@ -228,7 +242,7 @@ class JuliaDocServer {
       async ({ path, detail_level = "full", include_unexported = false }) => {
         try {
           // Extract package name if it's a qualified path
-          const packageMatch = path.match(/^([A-Za-z][A-Za-z0-9_]*)\./);
+          const packageMatch = path.match(/^([A-Za-z][A-Za-z0-9_]*)\.\./);
           const packageName = packageMatch ? packageMatch[1] : null;
           
           // Skip package loading for Base
@@ -441,7 +455,7 @@ class JuliaDocServer {
 
         try {
           // Extract package name if it's a qualified path
-          const packageMatch = path.match(/^([A-Za-z][A-Za-z0-9_]*)\./);
+          const packageMatch = path.match(/^([A-Za-z][A-Za-z0-9_]*)\.\./);
           const packageName = packageMatch ? packageMatch[1] : null;
           
           // Build the command, loading package if needed
@@ -593,4 +607,4 @@ async function main() {
 main().catch((error) => {
   console.error("Fatal error in main():", error);
   process.exit(1);
-}); 
+});

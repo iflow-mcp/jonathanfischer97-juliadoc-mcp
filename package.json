@@ -1,10 +1,10 @@
 {
-  "name": "@jonathanfischer97/server-juliadoc",
+  "name": "@iflow-mcp/jonathanfischer97-server-juliadoc",
   "version": "1.0.3",
   "description": "MCP server for Julia documentation and source code access",
   "type": "module",
   "bin": {
-    "juliadoc-mcp": "./build/index.js"
+    "iflow-mcp-jonathanfischer97-server-juliadoc": "./build/index.js"
   },
   "scripts": {
     "build": "tsc",
